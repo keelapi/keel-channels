@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir --only-binary=:all: -r /app/requirements.txt \
     && mkdir -p /data /config && chown 10001:10001 /data
 COPY pyproject.toml README.md LICENSE /app/
 COPY src /app/src
-RUN pip install --no-cache-dir --no-deps /app && rm -rf /app/src
+RUN pip install --no-cache-dir --no-deps /app && rm -rf /app/src /app/build
 USER 10001:10001
 EXPOSE 8080
 VOLUME ["/data"]

@@ -8,3 +8,6 @@ build/
 .env*
 examples/phone-routes.json
 deploy/*/config/
+
+# container smoke test run folder (fake keys, generated per run)
+deploy/compose/smoke/.run/

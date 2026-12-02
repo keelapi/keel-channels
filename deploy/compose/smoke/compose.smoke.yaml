@@ -1,0 +1,47 @@
+# Container smoke test: the image next to a fake Keel, on a network with no
+# way out. Nothing here can reach Keel, OpenAI or anything else real; any
+# provider call the server tries fails to connect. Run with run_smoke.py.
+services:
+  fake-keel:
+    image: ${KEEL_CHANNELS_IMAGE:-keel-channels:local}
+    entrypoint: ["python", "-I", "/smoke/fake_keel.py"]
+    environment:
+      FAKE_KEEL_PROJECT_ID: ${FAKE_KEEL_PROJECT_ID}
+    volumes:
+      - ./fake_keel.py:/smoke/fake_keel.py:ro
+    networks: [sealed]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/_ready', timeout=2)"]
+      interval: 1s
+      retries: 30
+
+  keel-channels:
+    image: ${KEEL_CHANNELS_IMAGE:-keel-channels:local}
+    # Shares fake-keel's network namespace: Keel is at http://127.0.0.1:9000,
+    # and there is no route anywhere else.
+    network_mode: service:fake-keel
+    depends_on:
+      fake-keel: {condition: service_healthy}
+    env_file: ${SMOKE_RUN_DIR}/env
+    environment:
+      KEEL_CHANNELS_CONFIG: /config/gateway-config.json
+      KEEL_CHANNELS_STATE_DIR: /data
+    volumes:
+      - ${SMOKE_RUN_DIR}/config:/config:ro
+      - smoke_state:/data
+    # Same hardening as deploy/compose/compose.yaml.
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2))['status'] == 'ready'"]
+      interval: 2s
+      retries: 30
+
+networks:
+  sealed:
+    internal: true
+
+volumes:
+  smoke_state:

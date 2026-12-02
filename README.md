@@ -203,6 +203,7 @@ not (anyone with the URL can start a session, up to the line's limits).
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt -e ".[dev]"
 .venv/bin/pytest
 .venv/bin/python scripts/release_check.py
+docker build -t keel-channels:local . && python3 deploy/compose/smoke/run_smoke.py   # container smoke test, fake Keel, no network out
 ```
 
 Tests use fakes for Keel, OpenAI call control, the Realtime API and the

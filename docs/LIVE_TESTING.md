@@ -15,7 +15,7 @@ Each needs one live run before anyone relies on it.
 | 7 | Revoking the line's key mid-call | Next tool fails closed, call hung up, end attempted once | ~15 min |
 | 8 | Keel accepts the session permit and metadata as sent | Metadata must be content-free; keys chosen to pass Keel's rules but not yet sent to the real API | in #1 |
 | 9 | Fly: `fly launch --copy-config`, volume creation, suspend + keep-awake during a call | Template is new | ~30 min, owner's Fly account |
-| 10 | Docker image build and `docker compose up` | Docker was not running on the build machine; the image has not been built | ~15 min |
+| 10 | Docker image build and `docker compose up` | **Done locally 2026-12-01** with a fake Keel and no network out: `python3 deploy/compose/smoke/run_smoke.py` (19 checks). Not yet done: the published image, and compose against real Keel and OpenAI (items above) | — |
 | 11 | Release workflow (sign by digest, SBOM, provenance), `cosign verify` | Draft only, not enabled | first release |
 | 12 | A tool from a recognized MCP server (GitHub `list_issues` allowed; `create_issue` held for review) | Needs the customer's GitHub MCP server registered in Keel | in #1 or #4 |
 
