@@ -1,0 +1,39 @@
+# keel-channels on Fly.io. Runs in YOUR Fly account with YOUR secrets.
+# From this folder:  fly launch --copy-config --yes
+# Then set secrets (see README); the machine restarts and leaves setup mode.
+app = "my-keel-channels"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  KEEL_CHANNELS_CONFIG = "/config/gateway-config.json"
+  KEEL_CHANNELS_STATE_DIR = "/data"
+  # Keeps the machine awake only while a conversation is open: phone audio
+  # never reaches this server, so Fly cannot see a call is in progress.
+  # Set to https://<your app name>.fly.dev
+  KEEL_CHANNELS_KEEP_AWAKE_URL = ""
+
+[[mounts]]
+  source = "keel_channels_state"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "512mb"

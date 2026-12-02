@@ -1,0 +1,9 @@
+{
+  "version": "keel.channels_phone_routes.v1",
+  "lines": {
+    "support-phone": {
+      "to_uris": ["sip:+15550100@sip.example.net"],
+      "allowed_callers": null
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# sha256 of lower-cased names from earlier internal test runs. One per line.
+# Add a name: python3 -c 'import hashlib,sys;print(hashlib.sha256(sys.argv[1].lower().encode()).hexdigest())' "name"
+f5faa18c7173680a1d3ffdc607637471ac408a65bab517a38b9f157e28fde126
+09a0175088762fd4bedab9aa85ffee9fd022eb53accbb4934134a5943c6fb870
+1f751bce4ccf165bb9652a3d3dd325202f853e1591c8077c37b29ea398be2dfb
+2924bda1c4d05a7d246cfe7cdfc0eac88952eaaed195d073a4a0ea61f235fc10
+cbe370481704cef068c18bdcbe262329c59824d6c87e96510a53f022e899ab04
+81d5e5fa6b3c32ee79361b602e57939e5f9a1791146419680a90c7791d90251f
+90070addfbfd4130b6a47d660a116ba902fd0c2c14d92b63237ff475d5812bed
+2d62f5e471b9dec9b54ea74bd15fe09e25b06e2e20e0c0b9424eebc3a06772e3

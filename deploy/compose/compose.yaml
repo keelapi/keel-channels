@@ -1,0 +1,26 @@
+# keel-channels with Docker Compose. Put a TLS-terminating proxy in front:
+# OpenAI's webhook and browsers need a public https URL.
+#   1. cp -r ../../examples config, rename gateway-config.example.json to
+#      gateway-config.json (and the routes file), then edit config/
+#   2. create .env with your secrets (never commit it)
+#   3. docker compose up -d
+services:
+  keel-channels:
+    # Pin by digest. Updates are never automatic: change this line when you choose to.
+    image: ghcr.io/keelapi/keel-channels@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      KEEL_CHANNELS_CONFIG: /config/gateway-config.json
+      KEEL_CHANNELS_STATE_DIR: /data
+    volumes:
+      - ./config:/config:ro
+      - keel_channels_state:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+volumes:
+  keel_channels_state:

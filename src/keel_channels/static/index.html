@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk to the agent</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1b1b; --muted:#666; --line:#ddd; --accent:#1f5fd1; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#eee; --muted:#9a9a9a; --line:#333; --accent:#7aa7ff; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:1.3rem; margin:0 0 4px; }
+  .note { color:var(--muted); font-size:.9rem; margin:0 0 20px; }
+  label { display:block; font-size:.9rem; margin:12px 0 4px; }
+  select, input, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  select, input { width:100%; box-sizing:border-box; }
+  button { margin-top:14px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #log { margin-top:20px; border-top:1px solid var(--line); padding-top:12px; white-space:pre-wrap; }
+  .me { color:var(--accent); }
+  #chatbox { display:none; margin-top:12px; gap:8px; }
+  #chatbox.on { display:flex; }
+  #chatbox input { flex:1; }
+  #chatbox button { margin-top:0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Talk to the agent</h1>
+  <p class="note">You are talking to an AI agent. Its actions are checked by Keel before they happen.</p>
+  <label for="line">Line</label>
+  <select id="line"></select>
+  <div id="tokenrow">
+    <label for="token">Page token</label>
+    <input id="token" type="password" autocomplete="off">
+  </div>
+  <button id="start" class="primary">Start</button>
+  <button id="stop" disabled>End</button>
+  <div id="chatbox"><input id="msg" placeholder="Type a message" autocomplete="off"><button id="send">Send</button></div>
+  <div id="log"></div>
+  <audio id="out" autoplay></audio>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let lines = [], pc = null, dc = null, conv = null, stream = null, pending = "";
+function say(text, cls) { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = text; $("log").appendChild(d); }
+function current() { return lines.find(l => l.line_id === $("line").value); }
+function refresh() { const l = current(); $("tokenrow").style.display = l && l.access === "page_token" ? "" : "none"; }
+
+fetch("/lines").then(r => r.json()).then(d => {
+  lines = d.lines;
+  for (const l of lines) { const o = document.createElement("option"); o.value = l.line_id; o.textContent = `${l.line_id} (${l.kind === "chat" ? "typed chat" : "voice"})`; $("line").appendChild(o); }
+  refresh();
+});
+$("line").onchange = refresh;
+
+$("start").onclick = async () => {
+  const l = current(); if (!l) return;
+  $("start").disabled = true;
+  try {
+    pc = new RTCPeerConnection();
+    if (l.kind === "chat") {
+      pc.addTransceiver("audio", { direction: "inactive" });
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+      pc.ontrack = (e) => { $("out").srcObject = e.streams[0]; };
+    }
+    dc = pc.createDataChannel("oai-events");
+    dc.onmessage = (e) => {
+      const ev = JSON.parse(e.data);
+      if (ev.type === "response.output_text.delta") pending += ev.delta;
+      if (ev.type === "response.output_text.done" || ev.type === "response.output_audio_transcript.done") { say(ev.text || ev.transcript || pending); pending = ""; }
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const headers = { "Content-Type": "application/sdp" };
+    if (l.access === "page_token") headers.Authorization = "Bearer " + $("token").value;
+    const path = (l.kind === "chat" ? "/chat/" : "/browser-voice/") + encodeURIComponent(l.line_id) + "/session";
+    const r = await fetch(path, { method: "POST", headers, body: offer.sdp });
+    if (r.status !== 201) { const e = await r.json().catch(() => ({})); throw new Error(e.code || e.error || ("HTTP " + r.status)); }
+    conv = { id: r.headers.get("X-Conversation-Id"), token: r.headers.get("X-Conversation-End-Token"), line: l };
+    await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
+    say("Connected.");
+    $("stop").disabled = false;
+    if (l.kind === "chat") $("chatbox").classList.add("on");
+  } catch (err) {
+    say("Could not start: " + err.message);
+    cleanup();
+  }
+};
+
+$("send").onclick = () => {
+  const text = $("msg").value.trim(); if (!text || !dc || dc.readyState !== "open") return;
+  dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text }] } }));
+  dc.send(JSON.stringify({ type: "response.create" }));
+  say(text, "me"); $("msg").value = "";
+};
+$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter") $("send").click(); });
+
+async function cleanup() {
+  if (conv) {
+    const path = (conv.line.kind === "chat" ? "/chat/" : "/browser-voice/") + encodeURIComponent(conv.line.line_id) + "/end";
+    fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversation_id: conv.id, end_token: conv.token }) }).catch(() => {});
+  }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (pc) pc.close();
+  pc = dc = conv = stream = null;
+  $("start").disabled = false; $("stop").disabled = true; $("chatbox").classList.remove("on");
+}
+$("stop").onclick = () => { cleanup(); say("Ended."); };
+window.addEventListener("pagehide", cleanup);
+</script>
+</body>
+</html>

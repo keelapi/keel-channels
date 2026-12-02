@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keel-channels"
+version = "0.1.0"
+description = "Customer-operated server that lets your agent talk to people over phone (SIP), browser voice and typed chat, asking Keel before every action. Experimental."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+authors = [{ name = "Keel API, Inc." }]
+# Exact pins live in requirements.txt (what the image installs). These ranges
+# are only for people installing the package by hand.
+dependencies = [
+  "starlette>=1.10,<2",
+  "uvicorn>=0.55,<1",
+  "httpx>=0.29,<1",
+  "websockets>=17,<18",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "jsonschema>=4.23"]
+
+[project.scripts]
+keel-channels = "keel_channels.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+keel_channels = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

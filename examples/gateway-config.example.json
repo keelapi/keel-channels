@@ -1,0 +1,186 @@
+{
+  "version": "keel.channels_config.v1",
+  "keel_api_url": "https://api.keelapi.com",
+  "project_id": "00000000-0000-4000-8000-000000000000",
+  "phone_routes_file": "phone-routes.example.json",
+  "lines": [
+    {
+      "line_id": "support-phone",
+      "kind": "phone_sip",
+      "provider": "openai_live_sip",
+      "model": "gpt-live-1",
+      "backend_model": "gpt-5.5",
+      "voice": "marin",
+      "agent_key_secret": "KEEL_LINE_SUPPORT_PHONE_KEY",
+      "instructions_file": "instructions/support.md",
+      "opening_line": "Hi, you are speaking with an AI assistant. How can I help?",
+      "tools": [
+        {
+          "server": "github",
+          "tool": "list_issues",
+          "description": "List open issues in one GitHub repository.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "owner",
+              "repo"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "server": "github",
+          "tool": "create_issue",
+          "description": "Open a new issue in one GitHub repository. Keel may hold this for a person to approve.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "owner",
+              "repo",
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "session_budget_micros": 2500000,
+      "limits": {
+        "max_conversation_seconds": 600,
+        "max_active_conversations": 4,
+        "max_tool_calls": 32,
+        "tool_timeout_seconds": 75
+      }
+    },
+    {
+      "line_id": "web-voice",
+      "kind": "browser_voice",
+      "provider": "openai_realtime_webrtc",
+      "model": "gpt-realtime",
+      "voice": "marin",
+      "access": "page_token",
+      "agent_key_secret": "KEEL_LINE_WEB_VOICE_KEY",
+      "instructions_file": "instructions/support.md",
+      "tools": [
+        {
+          "server": "github",
+          "tool": "list_issues",
+          "description": "List open issues in one GitHub repository.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "owner",
+              "repo"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "server": "github",
+          "tool": "create_issue",
+          "description": "Open a new issue in one GitHub repository. Keel may hold this for a person to approve.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "owner",
+              "repo",
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "session_budget_micros": 1000000,
+      "limits": {
+        "max_conversation_seconds": 600,
+        "max_active_conversations": 4,
+        "max_tool_calls": 32,
+        "tool_timeout_seconds": 75
+      }
+    },
+    {
+      "line_id": "web-chat",
+      "kind": "chat",
+      "provider": "openai_realtime_webrtc",
+      "model": "gpt-realtime",
+      "access": "page_token",
+      "agent_key_secret": "KEEL_LINE_WEB_CHAT_KEY",
+      "instructions_file": "instructions/support.md",
+      "tools": [
+        {
+          "server": "github",
+          "tool": "list_issues",
+          "description": "List open issues in one GitHub repository.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "owner",
+              "repo"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "session_budget_micros": 500000,
+      "limits": {
+        "max_conversation_seconds": 600,
+        "max_active_conversations": 4,
+        "max_tool_calls": 32,
+        "tool_timeout_seconds": 75
+      }
+    }
+  ]
+}

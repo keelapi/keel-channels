@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/keelapi/keel-channels/gateway-config.schema.json",
+  "title": "keel-channels gateway-config.json (keel.channels_config.v1)",
+  "description": "Not secret. Each line names the environment variable that holds its Keel key; the key never appears here. The server's own checker (keel-channels check-config) is authoritative and also refuses values that look like secrets and unsafe paths.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "keel_api_url", "project_id", "lines"],
+  "properties": {
+    "version": { "const": "keel.channels_config.v1" },
+    "keel_api_url": { "type": "string", "pattern": "^(https://[^/?#@]+/?|http://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?/?)$" },
+    "project_id": { "type": "string", "format": "uuid" },
+    "phone_routes_file": { "type": "string", "description": "Local file listing the SIP URIs each phone line answers and (optionally) allowed callers. Required when there is a phone_sip line. Never sent to Keel." },
+    "lines": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/line" } }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$" },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["server", "tool", "description", "parameters"],
+      "properties": {
+        "server": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", "description": "The MCP server's slug or id as registered in Keel." },
+        "tool": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$", "description": "Function name the model sees. Defaults to tool." },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "parameters": { "type": "object", "required": ["type"], "properties": { "type": { "const": "object" } } }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_conversation_seconds": { "type": "integer", "minimum": 30, "maximum": 14400, "default": 600 },
+        "max_active_conversations": { "type": "integer", "minimum": 1, "maximum": 256, "default": 4 },
+        "max_tool_calls": { "type": "integer", "minimum": 0, "maximum": 1024, "default": 32 },
+        "tool_timeout_seconds": { "type": "integer", "minimum": 5, "maximum": 600, "default": 75 }
+      }
+    },
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pending_review": { "type": "string", "maxLength": 600 },
+        "not_allowed": { "type": "string", "maxLength": 600 },
+        "not_done": { "type": "string", "maxLength": 600 },
+        "outcome_unknown": { "type": "string", "maxLength": 600 },
+        "approved_done": { "type": "string", "maxLength": 600 },
+        "approved_not_done": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "common": {
+      "line_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+      "agent_key_secret": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,127}$" },
+      "instructions_file": { "type": "string" },
+      "tools": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/tool" } },
+      "session_budget_micros": { "type": "integer", "minimum": 1, "maximum": 10000000000 },
+      "opening_line": { "type": "string", "maxLength": 600 }
+    },
+    "line": {
+      "type": "object",
+      "required": ["line_id", "kind", "provider", "model", "agent_key_secret", "instructions_file", "tools", "session_budget_micros"],
+      "properties": { "kind": { "enum": ["phone_sip", "browser_voice", "chat"] } },
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["backend_model", "voice"],
+          "properties": {
+            "kind": { "const": "phone_sip" },
+            "provider": { "const": "openai_live_sip" },
+            "line_id": { "$ref": "#/$defs/common/line_id" },
+            "model": { "$ref": "#/$defs/name" },
+            "backend_model": { "$ref": "#/$defs/name" },
+            "voice": { "$ref": "#/$defs/name" },
+            "agent_key_secret": { "$ref": "#/$defs/common/agent_key_secret" },
+            "instructions_file": { "$ref": "#/$defs/common/instructions_file" },
+            "opening_line": { "$ref": "#/$defs/common/opening_line", "description": "Spoken first on every call: your own AI disclosure text, or the literal \"none\". Until it is written the line does not answer." },
+            "tools": { "$ref": "#/$defs/common/tools" },
+            "session_budget_micros": { "$ref": "#/$defs/common/session_budget_micros" },
+            "limits": { "$ref": "#/$defs/limits" },
+            "messages": { "$ref": "#/$defs/messages" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["voice", "access"],
+          "properties": {
+            "kind": { "const": "browser_voice" },
+            "provider": { "const": "openai_realtime_webrtc" },
+            "line_id": { "$ref": "#/$defs/common/line_id" },
+            "model": { "$ref": "#/$defs/name" },
+            "voice": { "$ref": "#/$defs/name" },
+            "access": { "enum": ["page_token", "public"] },
+            "agent_key_secret": { "$ref": "#/$defs/common/agent_key_secret" },
+            "instructions_file": { "$ref": "#/$defs/common/instructions_file" },
+            "opening_line": { "$ref": "#/$defs/common/opening_line" },
+            "tools": { "$ref": "#/$defs/common/tools" },
+            "session_budget_micros": { "$ref": "#/$defs/common/session_budget_micros" },
+            "limits": { "$ref": "#/$defs/limits" },
+            "messages": { "$ref": "#/$defs/messages" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["access"],
+          "properties": {
+            "kind": { "const": "chat" },
+            "provider": { "const": "openai_realtime_webrtc" },
+            "line_id": { "$ref": "#/$defs/common/line_id" },
+            "model": { "$ref": "#/$defs/name" },
+            "access": { "enum": ["page_token", "public"] },
+            "agent_key_secret": { "$ref": "#/$defs/common/agent_key_secret" },
+            "instructions_file": { "$ref": "#/$defs/common/instructions_file" },
+            "opening_line": { "$ref": "#/$defs/common/opening_line" },
+            "tools": { "$ref": "#/$defs/common/tools" },
+            "session_budget_micros": { "$ref": "#/$defs/common/session_budget_micros" },
+            "limits": { "$ref": "#/$defs/limits" },
+            "messages": { "$ref": "#/$defs/messages" }
+          }
+        }
+      ]
+    }
+  }
+}
